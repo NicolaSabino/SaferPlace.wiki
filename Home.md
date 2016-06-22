@@ -84,5 +84,193 @@ Passiamo ora ad una più attenta analisi dei componenti del progetto
 # Struttura del progetto
 
 ## Bootstrap
+File di configurazione del bootstrap contenente
+* il settaggio del ​**base url**
+* l’inizializzazione dei **​placeholders delle view**
+* il settaggio del ​**loader** ​con la definizione del namespace App_ e l’aggiunta delle risorse 'modelResource','models/resources' e 'Resource’ indispesabili per il ​naming ​delle nostre classi.
+* la definizione dell’ ​**adapter** ​che include il file ​include/connect.php con le credenziali di login.
+
+## Model
+il Model è strutturato su tre directory
+* le classi ​Model ​sono quell’insieme di classi che permettono ad un alto livello di astrazione di comunicare con la base di dati e di ottenere degli oggetti facilmente consultabili
+* le classi ​Resources ​ rappresentano ciascuna una specifica tabella dalle quali possono prelevare un set di elementi da trasmettere ad una determinata classe Model
+* le classi ​ Items ​ che rappresentano una singola occorrenza di una tabella e permettono di accedervi e manipolarla per poi comunicarla alla corrispettiva classe Model
+
+[Class diagram del model](![Class diagram model](https://github.com/NicolaSabino/SaferPlace/blob/gestioneEdifici1/Documentazione/Models.svg))
+
+Alcune implementazioni degne di nota sono sicuramente quelle che implementano dei ​**Join**​ su delle tabelle con ​**chiavi esterne**
+
+```php
+//metodo che restituisce i piani di fuga di una zona 
+public function getAssegnazioniByZona($zona){
+             $select=$this->select()
+            ->where('zona= ? ',$zona)
+            ->where('abilitato=1');
+        
+        return $this->fetchAll($select);
+
+    }
+```
+```php
+//metodo che restituisce tutte le persone all’interno di un determinato edifici
+public function  getNumCollocazioniByEdificio($edificio) {
+
+        $select = $this->select()
+                       ->setIntegrityCheck(false)
+                       ->from(array('c' => 'collocazione'), array())
+                       ->join (array('pos' => 'posizione'), 'c.idPosizione=pos.id', array())
+                       ->join (array('p' => 'piano'), 'pos.numPiano=p.numeroPiano AND p.edificio=pos.edificio',
+                                array('numPersone' => 'COUNT(*)'))
+                       ->where ('p.edificio = ?', $edificio);
+        return $select;
+
+    }
+```
 
 
+## View
+La view dell’applicativo contiene un file ​.phtml ​per ogni azione del controller da cui è referenziata.
+
+##Controller
+Il controller è la struttura che orchestra view e model ed è composto da quattro classi rappresentati ognuna una tipologia diversa di utente che accede all’applicativo ed un ​errorController ​
+che reindirizza agli errori.
+
+[Class diagramm Controller](https://github.com/NicolaSabino/SaferPlace/blob/gestioneEdifici1/Documentazione/Controllers.svg)
+
+Il Controller fa largo uso dei metodi php `file_exist()` `unlink()` e `rename()`  
+per manipolare le immagini e le piante degli edifici che sono collocati e strutturati
+secondo una gerarchia ad albero nella cartella   _/image_ della sezione _public_ di Zend.
+
+> Qui di seguito riproponiamo (in uno dei metodi più importanti del controller livello3
+che ha il compito di rinominare tutti i file collegati ad un edificio e di aggiornare il
+database)
+
+```php
+/**
+     * Rinomino tutti i file e le occorrenze del db collegate ad un deerminato edificio
+     * @param $nome_vecchio_edificio
+     * @param $nome_nuovo_edificio
+     */
+protected function rinominaEdificio($nome_vecchio_edificio,$nome_nuovo_edificio){
+
+        //model
+        $edificioModel  = new Application_Model_Edifici();
+        $posizioniModel = new Application_Model_Posizioni();
+        $pianiModel     = new Application_Model_Piani();
+        $pdfModel       = new Application_Model_PianoDiFuga();
+        $adminModel      = new Application_Model_Admin();
+        $stringa_esplosa = null;
+
+        //edificio
+
+        $set = $edificioModel->getEdificio($nome_nuovo_edificio); //attenzione  [0]
+        $mappa_vecchio_edificio = $set[0]->mappa;
+        $stringa_esplosa = explode(".", $mappa_vecchio_edificio);
+
+        //rinomino il file corrispondente
+        $file1 = APPLICATION_PATH . '/../public/image/edifici/' . $mappa_vecchio_edificio;
+        $nuovoNomeFile = $nome_nuovo_edificio . "." . end($stringa_esplosa);
+        $file2 = APPLICATION_PATH . '/../public/image/edifici/' . $nuovoNomeFile;
+        rename($file1, $file2);
+
+
+        $edificioModel->updateEdificio(array('mappa' => $nuovoNomeFile), $nome_nuovo_edificio);
+
+        //aggiorno le posizioni nel db
+        $posizioniModel->updateByEdificio($nome_vecchio_edificio,array(
+            'edificio' => $nome_nuovo_edificio
+        ));
+
+        //aggiorno la zona nel db
+        $adminModel->updateZoneByEdificio($nome_vecchio_edificio,array(
+            "edificio"  => $nome_nuovo_edificio
+        ));
+
+        //pianta
+
+        $pianiset = $pianiModel->getPianiByEdificio($nome_nuovo_edificio);
+
+        foreach ($pianiset as $item){
+
+            //prelevo la pianta vecchia
+            $vecchiaPianta = $item->pianta;
+            $pianta_esplosa = explode("Piano",$vecchiaPianta);
+
+            $nuovaPianta = $nome_nuovo_edificio . " Piano".end($pianta_esplosa);
+
+            //aggiorno nel db
+            $pianiModel->updatePianiByPianta($vecchiaPianta,array(
+                "pianta" => $nuovaPianta
+            ));
+
+            //rinomino il file
+            $file1 = APPLICATION_PATH . '/../public/image/piante/' . $vecchiaPianta;
+            $file2 = APPLICATION_PATH . '/../public/image/piante/' . $nuovaPianta;
+            rename($file1, $file2);
+
+            //mappature
+            $file_vecchia_mappa = $nome_vecchio_edificio . " Piano " .$item->numeroPiano . ".txt";
+            $file_nuova_mappa = $nome_nuovo_edificio . " Piano " . $item->numeroPiano . ".txt";
+            $path1 = APPLICATION_PATH . '/../public/image/piante/map/' . $file_vecchia_mappa;
+            $path2 = APPLICATION_PATH . '/../public/image/piante/map/' . $file_nuova_mappa;
+            if(file_exists($path1)){
+                rename($path1,$path2);
+            }
+
+            //piani di fuga
+            print_r($item->numeroPiano.'<br>');
+
+            $setpdf = $pdfModel->getByEdificioPiano($nome_vecchio_edificio,$item->numeroPiano);
+
+            //per ogni piano di fuga colledato ad un determinato piano
+            foreach ($setpdf as $pdf){
+
+                //modifico l'occorenza nel db
+                $vecchiaPiantaPdf   = $pdf->pianta;
+                $vecchiaPiantaEsplosa = explode("Piano",$vecchiaPiantaPdf);
+                $nuovaPiantaPdf     = $nome_nuovo_edificio . " Piano" .end($vecchiaPiantaEsplosa);
+
+                $pdfModel->updateByPianta($vecchiaPiantaPdf,array(
+                    'pianta' => $nuovaPiantaPdf
+                ));
+
+                //aggiorno il file
+
+                $path1 = APPLICATION_PATH . '/../public/image/piante/piani di fuga/' . $vecchiaPiantaPdf;
+                $path2 = APPLICATION_PATH . '/../public/image/piante/piani di fuga/' . $nuovaPiantaPdf;
+
+                if(file_exists($path1)){
+                    rename($path1,$path2);
+                }
+            }
+
+
+            //zone
+
+            $file_vecchia_zona_jpg = $nome_vecchio_edificio . " Piano " . $item->numeroPiano . ".jpg";
+            $file_vecchia_zona_png = $nome_vecchio_edificio . " Piano " . $item->numeroPiano . ".png";
+            $file_nuova_zona_jpg = $nome_nuovo_edificio. " Piano " . $item->numeroPiano . ".jpg";
+            $file_nuova_zona_png = $nome_nuovo_edificio . " Piano " . $item->numeroPiano . ".png";
+
+            $path_old_jpg = APPLICATION_PATH . '/../public/image/piante/zone/' . $file_vecchia_zona_jpg;
+            $path_old_png = APPLICATION_PATH . '/../public/image/piante/zone/' . $file_vecchia_zona_png;
+            $path_new_jpg = APPLICATION_PATH . '/../public/image/piante/zone/' . $file_nuova_zona_jpg;
+            $path_new_png = APPLICATION_PATH . '/../public/image/piante/zone/' . $file_nuova_zona_png;
+
+
+            //controllo se ho un file in jpg
+            if(file_exists($path_old_jpg)){
+                //aggiorno in jpg
+                rename($path_old_jpg,$path_new_jpg);
+            }
+
+            //controllo se ho un file in png
+            if(file_exists($path_old_png)){
+                //aggiorno in png
+                rename($path_old_png,$path_new_png);
+            }
+
+        }
+    }
+
+```
