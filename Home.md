@@ -30,3 +30,5 @@ un utente e le Posizioni rappresentanti la collocazione di un utente all’inter
 edificio.
 Quello che abbiamo ottenuto è il seguente schema Entity Relationship
 
+
+
