@@ -274,3 +274,156 @@ protected function rinominaEdificio($nome_vecchio_edificio,$nome_nuovo_edificio)
     }
 
 ```
+
+## Form e Custom Validator
+Zend Framework, fra i vari vantaggi, offre un interfaccia prestabilita per creare delle
+classi Form da inserire nell’applicativo .
+Nel nostro caso sono state inserite per una moltitudine di operazioni quali:
+* registrazione e log-in
+* modifica dei dati di un utente
+* posizionamento
+* modifica ed inserimento delle informazioni di un edificio
+Inoltre è stato realizzato un ​
+Custom Validator
+
+```php
+/** 
+*    Questo metodo prende in input una stringa che rappresenta le zone da  
+*    inserire usufruendo di un’espressione regolare verifica se la stringa 
+*    è formattata in modo corretto. 
+*/  
+
+class App_Validate_ValidatoreZona extends Zend_Validate_Abstract
+{
+    const errore=null;
+
+    protected $_messageTemplates = array(
+        self::errore => "Le zone devono essere del tipo [A-Z], separate da uno spazio, non ripetute e lunghe massimo un carattere"
+    );
+
+    public function isValid($value)
+    {
+        $this->_setValue($value);
+        $controllo=str_replace(" ", "", $value);
+        $nespressioneregolare=strlen($controllo)-1;
+        $n=strlen($controllo)-1;
+
+        for($cont=0;$cont<$n+1;$cont++){
+            $arrayappoggio=array();
+            $varappoggio=$controllo[$cont];
+            for($cont2=$cont;$cont2<$nespressioneregolare;$cont2++)
+            {
+                $arrayappoggio[$cont2]=$controllo[$cont2+1];
+            }
+
+
+            if(in_array($varappoggio, $arrayappoggio))
+            {
+                $this->_error(self::errore);
+                return false;
+            }
+
+            $n--;
+
+        }
+        if (!mb_ereg_match('([A-Z][[:space:]]){'.$nespressioneregolare.'}[A-Z]',$value)) {
+            $this->_error(self::errore);
+            return false;
+        }
+
+        return true;
+    }
+}
+
+
+```
+
+```php
+class Application_Form_Inseriscizone extends Zend_Form
+{
+
+    public function init()
+    {
+        $this->setMethod('post');
+        $this->setName('inseriscizone');
+        $this->setAttrib('enctype', 'multipart/form-data');
+        $this->setAction(''); // definirò l'azione nel controller quando istanzio la form
+        $myValidator = new App_Validate_ValidatoreZona();
+
+
+        $this->addElement('text','zone', array(
+            'required'  => true,
+            'label'     => 'Zone (inserisci le zone separate da uno spazio)',
+            'validators'=>array($myValidator)
+        ));
+        
+
+        $this->addElement('file', 'pianta', array(
+            'label' => 'Pianta',
+            'destination' => APPLICATION_PATH.'/../public/image/piante/zone',
+            'validators' => array(
+                array('Count', false, 1),
+                array('Size', false, 30960000),
+                array('Extension', false, array('jpg','png'))
+            ),
+            'required' => true
+        ));
+
+        $this->addElement('submit', 'ok', array(
+            'class'         => 'btn waves-yellow green',
+        ));
+
+    }
+
+
+}
+
+```
+
+***
+
+# JQuery e AJAX
+![ajax jquery logo](http://www.edinweb.altervista.org/wp-content/uploads/2013/10/ajax-jquery.jpg)
+
+Queste due tecnologie che fanno uso del linguaggio javascript sono l’ultima
+avanguardia della programmazione lato client.
+La prima permette di rendere meno verbosa la scrittura degli script, eseguire
+validazione lato client e di “pilotare” le animazioni delle interfacce utente.
+La seconda permette di ovviare al regolare workflow del modello Client-Server
+realizzando una ​
+**interazione asincrona **​.
+
+Il sito si serve di alcune animazioni jQuery nell’​indexView ​del ​Livello1Controller ​per segnalare all’utente un pericolo imminente.
+Lo script esegue il ​**Polling**​
+per ricaricare periodicamente la pagina e qualora sia in
+atto una procedura di evacuazione viene suggerito all’utente di consultare il piano di
+fuga per la sua posizione
+
+```javascript
+ <script>
+   //polling
+   $( document ).ready(function() {
+		setInterval(poll, 45000);
+		function poll() {
+			location.reload();
+		}
+
+	});
+```
+```javascript
+   //animazione che fa lampeggiare lo sfondo della pagina
+  if($evacuare){
+    $( document ).ready(function() {
+			setInterval(alertFunc, 800);
+		function alertFunc() {
+			$( "body" ).effect("highlight",{color: 'yellow'},600);
+		}
+	});
+  }
+   
+ </script>
+
+```
+
+
+
