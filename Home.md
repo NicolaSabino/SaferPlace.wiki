@@ -465,9 +465,11 @@ Questo framework, utilizzando le librerie JQuery, predispone dei fogli di stile 
 gli stili delle classi definite per assegnare determinate animazioni ad un componente
 
 una form normale realizzata con zend form
+
 ![form normale](http://www.javascript-coder.com/wp-content/uploads/2010/07/html-form-sample1-300x200.png)
 
 una form realizzata con Materialize
+
 ![form materialize](http://file.mrbool.com/mrbool/articles/Kaushik/MaterialDesignWeb/image003.png)
 
 ***
