@@ -475,6 +475,6 @@ una form realizzata con Materialize
 ***
 
 #Schema di link
-![link]()
+![link](https://github.com/NicolaSabino/SaferPlace/blob/gestioneEdifici1/Documentazione/schemadilink.jpg?raw=true)
 
 
