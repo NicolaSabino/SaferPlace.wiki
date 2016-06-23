@@ -390,8 +390,7 @@ avanguardia della programmazione lato client.
 La prima permette di rendere meno verbosa la scrittura degli script, eseguire
 validazione lato client e di “pilotare” le animazioni delle interfacce utente.
 La seconda permette di ovviare al regolare workflow del modello Client-Server
-realizzando una ​
-**interazione asincrona **​.
+realizzando una ​**interazione asincrona **​.
 
 Il sito si serve di alcune animazioni jQuery nell’​indexView ​del ​Livello1Controller ​per segnalare all’utente un pericolo imminente.
 Lo script esegue il ​**Polling**​
@@ -424,8 +423,56 @@ fuga per la sua posizione
  </script>
 
 ```
+L’interazione asincrona con Ajax è presente sulla DashboardView del Livello2Controller per animare le Form delle evacuazioni
 
-###SEZIONE DA ULTIMARE
+```javascript
+   $("#edificio").on("change", function(){
+ var actionUrl= ajaxEdificio();
 
+   $.ajax({
+     type : 'POST',
+     url : actionUrl,
+     data : $("#edificio").serialize(),
+     dataType : 'json',
+     success : pianiPopulate
+   });
+});
+
+function pianiPopulate(data){
+
+ $('dd#piano-element').find("ul").find("li").remove();
+ $('dd#piano-element').find("select").find("option").remove();
+ $.each(data, function(key, val){
+
+$('dd#piano-element').find("ul."+"dropdown-content      select-dropdown").append('<li><span>Piano'+ val +'</span></li>');
+$('dd#piano-element').find("select").append('<option value="'+ val +'">Piano '+ val +'</option>');
+
+ });
+ $('select').material_select();
+}
+```
+
+***
+
+# Materialize
+!(logo materialize)[https://camo.githubusercontent.com/4d97f4d75bd71c533f2f2fb9010039cabdf2472e/687474703a2f2f6d6174657269616c697a656373732e636f6d2f696d616765732f66617669636f6e2f6170706c652d746f7563682d69636f6e2d313532783135322e706e67]
+
+Uno dei requisiti principali di un applicazione web al passo con i tempi è la fruibilità dei contenuti.
+
+Per venire in contro a tale esigenza abiamo adottato un Framework CSS molto versatile che adotta i canoni del Material Design rendendo la pagina conforme allo standard a cui si riferiscono tutti i principali servizi che adoperano nel Worl Wide Web.
+
+Questo framework, utilizzando le librerie JQuery, predispone dei fogli di stile predefiniti che reinterpretano i tag html e, qualora inseriti come attributo, adottano
+gli stili delle classi definite per assegnare determinate animazioni ad un componente
+
+una form normale realizzata con zend form
+!(form normale)[http://www.javascript-coder.com/wp-content/uploads/2010/07/html-form-sample1-300x200.png]
+
+una form realizzata con Materialize
+!(form materialize)[http://file.mrbool.com/mrbool/articles/Kaushik/MaterialDesignWeb/image003.png]
+
+***
+
+#Schema di link
+!(link)[https://raw.githubusercontent.com/NicolaSabino/SaferPlace/gestioneEdifici1/Documentazione/schema%20di%20link.png]
 
 
