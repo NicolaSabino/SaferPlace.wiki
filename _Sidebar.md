@@ -10,7 +10,7 @@
 
 # Manuale utente
 * [HomePage e Faq](https://github.com/NicolaSabino/SaferPlace/wiki/Manuale-utente#homepage-e-faqpage)
-* [Login e User routine]()https://github.com/NicolaSabino/SaferPlace/wiki/Manuale-utente#login-e-user-routine
+* [Login e User routine](https://github.com/NicolaSabino/SaferPlace/wiki/Manuale-utente#login-e-user-routine)
 * [Staff Dashboard e operazioni avanzate](https://github.com/NicolaSabino/SaferPlace/wiki/Manuale-utente#staff-dashboard-e-operazioni-avanzate)
 * [Admin Panel e gesione delle risorse](https://github.com/NicolaSabino/SaferPlace/wiki/Manuale-utente#admin-panel-e-gesione-delle-risorse)
 
